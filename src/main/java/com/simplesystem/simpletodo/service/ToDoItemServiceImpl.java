@@ -1,16 +1,21 @@
 package com.simplesystem.simpletodo.service;
 
+import com.simplesystem.simpletodo.dto.ChangeToDoItemDescriptionRequest;
 import com.simplesystem.simpletodo.dto.CreateToDoItemRequest;
 import com.simplesystem.simpletodo.dto.ToDoItemResponse;
 import com.simplesystem.simpletodo.entity.ToDoItem;
 import com.simplesystem.simpletodo.entity.ToDoList;
+import com.simplesystem.simpletodo.enums.ToDoStatus;
 import com.simplesystem.simpletodo.exception.EntryNotFoundException;
+import com.simplesystem.simpletodo.exception.PastDueItemException;
 import com.simplesystem.simpletodo.mapper.ToDoItemMapper;
 import com.simplesystem.simpletodo.repository.ToDoItemRepository;
 import com.simplesystem.simpletodo.repository.ToDoListRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDateTime;
 
 @Service
 @Transactional
@@ -30,10 +35,31 @@ public class ToDoItemServiceImpl implements ToDoItemService {
     }
 
     @Override
-    public ToDoItemResponse createToDoItem(CreateToDoItemRequest request) throws EntryNotFoundException {
+    public ToDoItemResponse createToDoItem(CreateToDoItemRequest request)
+            throws EntryNotFoundException, PastDueItemException {
         ToDoList toDoList = toDoListRepository.findById(request.toDoListId())
                 .orElseThrow(() -> new EntryNotFoundException("TODO list doesn't exist"));
         ToDoItem saved = toDoItemRepository.save(new ToDoItem(toDoList, request.description(), request.dueDateTime()));
         return toDoItemMapper.toDto(saved);
+    }
+
+    @Override
+    public ToDoItemResponse changeItemDescription(Long id, ChangeToDoItemDescriptionRequest request)
+            throws EntryNotFoundException {
+        ToDoItem toDoItem = this.getMutableToDoItem(id);
+        toDoItem.setDescription(request.description());
+        return toDoItemMapper.toDto(toDoItemRepository.save(toDoItem));
+    }
+
+    private ToDoItem getMutableToDoItem(Long id) throws EntryNotFoundException {
+        ToDoItem toDoItem = toDoItemRepository.findById(id)
+                .orElseThrow(() -> new EntryNotFoundException("TODO item doesn't exist"));
+        if (ToDoStatus.PAST_DUE.equals(toDoItem.getStatus())) {
+            throw new PastDueItemException();
+        }
+        if (toDoItem.getDueAt() != null && toDoItem.getDueAt().isBefore(LocalDateTime.now())) {
+            throw new PastDueItemException();
+        }
+        return toDoItem;
     }
 }

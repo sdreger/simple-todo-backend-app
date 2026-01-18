@@ -1,8 +1,10 @@
 package com.simplesystem.simpletodo.service;
 
+import com.simplesystem.simpletodo.dto.ChangeToDoItemDescriptionRequest;
 import com.simplesystem.simpletodo.dto.CreateToDoItemRequest;
 import com.simplesystem.simpletodo.dto.ToDoItemResponse;
 import com.simplesystem.simpletodo.exception.EntryNotFoundException;
+import com.simplesystem.simpletodo.exception.PastDueItemException;
 
 public interface ToDoItemService {
 
@@ -13,5 +15,18 @@ public interface ToDoItemService {
      * @return - created TODO list item.
      * @throws EntryNotFoundException - if target TODO list not found.
      */
-    ToDoItemResponse createToDoItem(CreateToDoItemRequest request) throws EntryNotFoundException;
+    ToDoItemResponse createToDoItem(CreateToDoItemRequest request)
+            throws EntryNotFoundException, PastDueItemException;
+
+    /**
+     * Modifies an item's description, if the item exists.
+     *
+     * @param id - the item id.
+     * @param request - the description change request.
+     * @return - the updated TODO item.
+     * @throws EntryNotFoundException - if the TODO item not found.
+     * @throws PastDueItemException - if the TODO item is past due.
+     */
+    ToDoItemResponse changeItemDescription(Long id, ChangeToDoItemDescriptionRequest request)
+            throws EntryNotFoundException;
 }

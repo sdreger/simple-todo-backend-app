@@ -1,10 +1,13 @@
 package com.simplesystem.simpletodo.service;
 
+import com.simplesystem.simpletodo.dto.ChangeToDoItemDescriptionRequest;
 import com.simplesystem.simpletodo.dto.CreateToDoItemRequest;
 import com.simplesystem.simpletodo.dto.ToDoItemResponse;
 import com.simplesystem.simpletodo.entity.ToDoItem;
 import com.simplesystem.simpletodo.entity.ToDoList;
+import com.simplesystem.simpletodo.enums.ToDoStatus;
 import com.simplesystem.simpletodo.exception.EntryNotFoundException;
+import com.simplesystem.simpletodo.exception.PastDueItemException;
 import com.simplesystem.simpletodo.repository.ToDoItemRepository;
 import com.simplesystem.simpletodo.repository.ToDoListRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -16,6 +19,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -78,9 +82,43 @@ public class ToDoItemServiceTest {
     }
 
     @Test
-    public void shouldCreateToDoItemForNonExistingList() {
+    public void shouldNotCreateToDoItemForNonExistingList() {
         when(toDoListRepository.findById(TODO_LIST_ID_01)).thenReturn(Optional.empty());
         CreateToDoItemRequest request = new CreateToDoItemRequest(TODO_LIST_ID_01, TODO_ITEM_DESCRIPTION_01, null);
         assertThrows(EntryNotFoundException.class, () -> toDoItemService.createToDoItem(request));
+    }
+
+    @Test
+    public void shouldNotChangeDescriptionForNonExistingToDoItem() {
+        when(toDoItemRepository.findById(TODO_ITEM_ID_01)).thenReturn(Optional.empty());
+        ChangeToDoItemDescriptionRequest request =
+                new ChangeToDoItemDescriptionRequest("new value");
+        assertThrows(EntryNotFoundException.class,
+                () -> toDoItemService.changeItemDescription(TODO_ITEM_ID_01, request));
+    }
+
+
+    @Test
+    public void shouldNotChangeDescriptionForPastDueDate() {
+        Optional<ToDoItem> item = Optional.of(
+                new ToDoItem(TO_DO_LIST, TODO_ITEM_DESCRIPTION_01, LocalDateTime.now().minusDays(1))
+        );
+        when(toDoItemRepository.findById(TODO_ITEM_ID_01)).thenReturn(item);
+        ChangeToDoItemDescriptionRequest request =
+                new ChangeToDoItemDescriptionRequest("new value");
+        assertThrows(PastDueItemException.class,
+                () -> toDoItemService.changeItemDescription(TODO_ITEM_ID_01, request));
+    }
+
+    @Test
+    public void shouldNotChangeDescriptionForPastDueStatus() {
+        ToDoItem toDoItem = new ToDoItem(TO_DO_LIST, TODO_ITEM_DESCRIPTION_01, LocalDateTime.now().plusDays(1));
+        toDoItem.setStatus(ToDoStatus.PAST_DUE);
+        Optional<ToDoItem> item = Optional.of(toDoItem);
+        when(toDoItemRepository.findById(TODO_ITEM_ID_01)).thenReturn(item);
+        ChangeToDoItemDescriptionRequest request =
+                new ChangeToDoItemDescriptionRequest("new value");
+        assertThrows(PastDueItemException.class,
+                () -> toDoItemService.changeItemDescription(TODO_ITEM_ID_01, request));
     }
 }
