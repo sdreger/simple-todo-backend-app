@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+                   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                   xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+                   https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <changeSet id="20260118104500-1" author="sdreger">
+        <createTable tableName="todo_list_items">
+            <column name="id" type="bigint" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false" />
+            </column>
+            <column name="description" type="varchar(255)">
+                <constraints nullable="false" />
+            </column>
+            <column name="status" type="ENUM('NOT_DONE', 'DONE', 'PAST_DUE')">
+                <constraints nullable="false" />
+            </column>
+            <column name="due_at" type="TIMESTAMP">
+                <constraints nullable="true" />
+            </column>
+            <column name="completed_at" type="TIMESTAMP">
+                <constraints nullable="true" />
+            </column>
+            <column name="created_at" type="TIMESTAMP">
+                <constraints nullable="false" />
+            </column>
+            <column name="todo_list_id" type="bigint">
+                <constraints nullable="false" />
+            </column>
+        </createTable>
+        
+        <addForeignKeyConstraint baseTableName="todo_list_items" baseColumnNames="todo_list_id"
+                                 constraintName="fk_todo_list"
+                                 referencedTableName="todo_lists"
+                                 referencedColumnNames="id" />
+
+        <rollback>
+            <dropForeignKeyConstraint baseTableName="todo_lists" constraintName="fk_todo_list" />
+            <dropTable tableName="todo_list_items" />
+        </rollback>
+    </changeSet>
+</databaseChangeLog>

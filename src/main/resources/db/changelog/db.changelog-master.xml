@@ -4,4 +4,5 @@
                    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
                    https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
     <include file="/db/changelog/001_todo_list_table.xml"/>
+    <include file="/db/changelog/002_todo_item_table.xml"/>
 </databaseChangeLog>
