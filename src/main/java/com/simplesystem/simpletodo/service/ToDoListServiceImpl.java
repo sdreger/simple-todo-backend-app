@@ -27,7 +27,6 @@ public class ToDoListServiceImpl implements ToDoListService {
 
     @Override
     public ToDoListResponse createToDoList(CreateToDoListRequest request) {
-        // TODO: validate request
         ToDoList toDoList = toDoListRepository.save(new ToDoList(request.name()));
         return toDoListMapper.toDto(toDoList);
     }

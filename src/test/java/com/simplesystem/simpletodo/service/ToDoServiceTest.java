@@ -63,7 +63,7 @@ public class ToDoServiceTest {
                 new ToDoList(TODO_LIST_ID_01, TODO_LIST_NAME_01, TODO_LIST_CREATED_AT_01);
         ToDoList savedList02 =
                 new ToDoList(TODO_LIST_ID_02, TODO_LIST_NAME_02, TODO_LIST_CREATED_AT_02);
-        PageRequest pageRequest = PageRequest.of(0, 10,  Sort.by(Sort.Direction.ASC, "id"));
+        PageRequest pageRequest = PageRequest.of(0, 10, Sort.by(Sort.Direction.ASC, "id"));
         when(toDoListRepository.findAll(pageRequest)).thenReturn(new PageImpl<>(List.of(savedList01, savedList02)));
 
         // when
