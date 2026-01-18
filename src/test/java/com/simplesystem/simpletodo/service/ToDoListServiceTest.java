@@ -22,7 +22,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 
 @SpringBootTest
-public class ToDoServiceTest {
+public class ToDoListServiceTest {
 
     private final static Long TODO_LIST_ID_01 = 1L;
     private final static Long TODO_LIST_ID_02 = 2L;
