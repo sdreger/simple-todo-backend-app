@@ -22,6 +22,8 @@ public class ToDoItemRepositoryTest {
 
     private static final String TODO_ITEM_DESCRIPTION_01 = "test item description 01";
     private static final String TODO_ITEM_DESCRIPTION_02 = "test item description 02";
+    private static final String TODO_ITEM_DESCRIPTION_03 = "test item description 03";
+    private static final String TODO_ITEM_DESCRIPTION_04 = "test item description 04";
 
     private ToDoList toDoList;
 
@@ -105,5 +107,41 @@ public class ToDoItemRepositoryTest {
         assertEquals(savedItem02.getDueAt(), foundToDoItem02.getDueAt());
         assertEquals(savedItem02.getCompletedAt(), foundToDoItem02.getCompletedAt());
         assertEquals(savedItem02.getCreatedAt(), foundToDoItem02.getCreatedAt());
+    }
+
+    @Test
+    void shouldFindItemsByStatus() {
+        // given
+        ToDoItem toDoItem01 = new ToDoItem(toDoList, TODO_ITEM_DESCRIPTION_01, null);
+        toDoItem01.setStatus(ToDoStatus.DONE);
+        ToDoItem toDoItem02 = new ToDoItem(toDoList, TODO_ITEM_DESCRIPTION_02, null);
+        toDoItem02.setStatus(ToDoStatus.NOT_DONE);
+        ToDoItem toDoItem03 = new ToDoItem(toDoList, TODO_ITEM_DESCRIPTION_03,
+                LocalDateTime.of(2018, 12, 12, 12, 0));
+        toDoItem03.setStatus(ToDoStatus.NOT_DONE);
+        ToDoItem toDoItem04 = new ToDoItem(toDoList, TODO_ITEM_DESCRIPTION_04, LocalDateTime.now().plusDays(1));
+        toDoItem04.setStatus(ToDoStatus.NOT_DONE);
+        ToDoItem savedItem01 = toDoItemRepository.save(toDoItem01);
+        ToDoItem savedItem02 = toDoItemRepository.save(toDoItem02);
+        ToDoItem savedItem03 = toDoItemRepository.save(toDoItem03);
+        ToDoItem savedItem04 = toDoItemRepository.save(toDoItem04);
+
+        // when
+        PageRequest pageRequest = PageRequest.of(0, 10, Sort.by("id").ascending());
+        Page<ToDoItem> toDoItems = toDoItemRepository
+                .findItemsByStatus(toDoList.getId(), ToDoStatus.NOT_DONE, pageRequest);
+
+        // then
+        assertNotNull(toDoItems);
+        assertEquals(2, toDoItems.getTotalElements());
+        assertEquals(1, toDoItems.getTotalPages());
+        List<ToDoItem> allItems = toDoItems.getContent();
+        assertEquals(2, allItems.size());
+
+        ToDoItem foundToDoItem01 = allItems.get(0);
+        assertEquals(savedItem02.getId(), foundToDoItem01.getId());
+
+        ToDoItem foundToDoItem02 = allItems.get(1);
+        assertEquals(savedItem04.getId(), foundToDoItem02.getId());
     }
 }
