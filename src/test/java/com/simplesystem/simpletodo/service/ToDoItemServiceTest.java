@@ -19,9 +19,14 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -233,5 +238,41 @@ public class ToDoItemServiceTest {
         // then
         assertThrows(IllegalArgumentException.class,
                 () -> toDoItemService.changeItemStatus(TODO_ITEM_ID_01, request));
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    public void shouldGetItems(boolean todoOnly) {
+        // given
+        ToDoItem toDoItem01 = new ToDoItem(TO_DO_LIST, TODO_ITEM_DESCRIPTION_01, null);
+        toDoItem01.setStatus(ToDoStatus.DONE);
+        toDoItem01.setId(TODO_ITEM_ID_01);
+        ToDoItem toDoItem02 = new ToDoItem(TO_DO_LIST, TODO_ITEM_DESCRIPTION_02, null);
+        toDoItem01.setStatus(ToDoStatus.NOT_DONE);
+        toDoItem02.setId(TODO_ITEM_ID_02);
+        PageRequest pageRequest = PageRequest.of(0, 10, Sort.by(Sort.Direction.ASC, "id"));
+        if (todoOnly) {
+            when(toDoItemRepository.findItemsByStatus(TODO_LIST_ID_01, ToDoStatus.NOT_DONE, pageRequest))
+                    .thenReturn(new PageImpl<>(List.of(toDoItem02)));
+        } else {
+            when(toDoItemRepository.findAll(pageRequest))
+                    .thenReturn(new PageImpl<>(List.of(toDoItem01, toDoItem02)));
+        }
+
+        // when
+        Page<ToDoItemResponse> items = toDoItemService.getItems(TODO_LIST_ID_01, todoOnly, pageRequest);
+
+        // then
+        assertNotNull(items);
+        assertNotNull(items.getContent());
+        assertFalse(items.getContent().isEmpty());
+        if (todoOnly) {
+            assertEquals(1, items.getTotalElements());
+            assertEquals(toDoItem02.getId(), items.getContent().get(0).id());
+        } else {
+            assertEquals(2, items.getTotalElements());
+            assertEquals(toDoItem01.getId(), items.getContent().get(0).id());
+            assertEquals(toDoItem02.getId(), items.getContent().get(1).id());
+        }
     }
 }

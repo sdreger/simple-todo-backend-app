@@ -6,6 +6,8 @@ import com.simplesystem.simpletodo.dto.CreateToDoItemRequest;
 import com.simplesystem.simpletodo.dto.ToDoItemResponse;
 import com.simplesystem.simpletodo.exception.EntryNotFoundException;
 import com.simplesystem.simpletodo.exception.PastDueItemException;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 
 public interface ToDoItemService {
 
@@ -13,7 +15,7 @@ public interface ToDoItemService {
      * Creates a new TODO list item for an existing TODO list.
      *
      * @param toDoListId - the id of existing TODO list
-     * @param request - the TODO item creation request.
+     * @param request    - the TODO item creation request.
      * @return - created TODO list item.
      * @throws EntryNotFoundException - if target TODO list not found.
      */
@@ -44,4 +46,14 @@ public interface ToDoItemService {
      */
     ToDoItemResponse changeItemStatus(Long id, ChangeToDoItemStatusRequest request)
             throws EntryNotFoundException, PastDueItemException;
+
+    /**
+     * Returns a pageable list of existing TODO items.
+     *
+     * @param toDoListId - the id of existing TODO list
+     * @param todoOnly   - get only items with {@code ToDoStatus.NOT_DONE} status.
+     * @param pageable   - page request.
+     * @return - pageable result of existing TODO items.
+     */
+    Page<ToDoItemResponse> getItems(Long toDoListId, boolean todoOnly, Pageable pageable);
 }

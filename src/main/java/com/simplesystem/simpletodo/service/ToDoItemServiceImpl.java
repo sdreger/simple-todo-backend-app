@@ -13,6 +13,8 @@ import com.simplesystem.simpletodo.mapper.ToDoItemMapper;
 import com.simplesystem.simpletodo.repository.ToDoItemRepository;
 import com.simplesystem.simpletodo.repository.ToDoListRepository;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -79,5 +81,16 @@ public class ToDoItemServiceImpl implements ToDoItemService {
             throw new PastDueItemException();
         }
         return toDoItem;
+    }
+
+    @Override
+    public Page<ToDoItemResponse> getItems(Long toDoListId, boolean todoOnly, Pageable pageable) {
+        if (todoOnly) {
+            return toDoItemRepository.findItemsByStatus(toDoListId, ToDoStatus.NOT_DONE, pageable)
+                    .map(toDoItemMapper::toDto);
+        } else {
+            return toDoItemRepository.findAll(pageable)
+                    .map(toDoItemMapper::toDto);
+        }
     }
 }
