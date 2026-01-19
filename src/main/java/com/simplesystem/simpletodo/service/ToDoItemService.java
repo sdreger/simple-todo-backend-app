@@ -1,6 +1,7 @@
 package com.simplesystem.simpletodo.service;
 
 import com.simplesystem.simpletodo.dto.ChangeToDoItemDescriptionRequest;
+import com.simplesystem.simpletodo.dto.ChangeToDoItemStatusRequest;
 import com.simplesystem.simpletodo.dto.CreateToDoItemRequest;
 import com.simplesystem.simpletodo.dto.ToDoItemResponse;
 import com.simplesystem.simpletodo.exception.EntryNotFoundException;
@@ -15,18 +16,31 @@ public interface ToDoItemService {
      * @return - created TODO list item.
      * @throws EntryNotFoundException - if target TODO list not found.
      */
-    ToDoItemResponse createToDoItem(CreateToDoItemRequest request)
-            throws EntryNotFoundException, PastDueItemException;
+    ToDoItemResponse createToDoItem(CreateToDoItemRequest request) throws EntryNotFoundException;
 
     /**
      * Modifies an item's description, if the item exists.
+     * Items in {@code ToDoStatus.PAST_DUE} status are not modifiable.
      *
-     * @param id - the item id.
+     * @param id      - the item id.
      * @param request - the description change request.
      * @return - the updated TODO item.
      * @throws EntryNotFoundException - if the TODO item not found.
-     * @throws PastDueItemException - if the TODO item is past due.
+     * @throws PastDueItemException   - if the TODO item is past due.
      */
     ToDoItemResponse changeItemDescription(Long id, ChangeToDoItemDescriptionRequest request)
-            throws EntryNotFoundException;
+            throws EntryNotFoundException, PastDueItemException;
+
+    /**
+     * Modifies an item's status, if the item exists.
+     * Items in {@code ToDoStatus.PAST_DUE} status are not modifiable.
+     *
+     * @param id      - the item id.
+     * @param request - the status change request.
+     * @return - the updated TODO item.
+     * @throws EntryNotFoundException - if the TODO item not found.
+     * @throws PastDueItemException   - if the TODO item is past due.
+     */
+    ToDoItemResponse changeItemStatus(Long id, ChangeToDoItemStatusRequest request)
+            throws EntryNotFoundException, PastDueItemException;
 }

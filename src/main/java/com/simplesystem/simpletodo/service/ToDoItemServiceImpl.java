@@ -1,6 +1,7 @@
 package com.simplesystem.simpletodo.service;
 
 import com.simplesystem.simpletodo.dto.ChangeToDoItemDescriptionRequest;
+import com.simplesystem.simpletodo.dto.ChangeToDoItemStatusRequest;
 import com.simplesystem.simpletodo.dto.CreateToDoItemRequest;
 import com.simplesystem.simpletodo.dto.ToDoItemResponse;
 import com.simplesystem.simpletodo.entity.ToDoItem;
@@ -48,6 +49,23 @@ public class ToDoItemServiceImpl implements ToDoItemService {
             throws EntryNotFoundException {
         ToDoItem toDoItem = this.getMutableToDoItem(id);
         toDoItem.setDescription(request.description());
+        return toDoItemMapper.toDto(toDoItemRepository.save(toDoItem));
+    }
+
+    @Override
+    public ToDoItemResponse changeItemStatus(Long id, ChangeToDoItemStatusRequest request)
+            throws EntryNotFoundException, PastDueItemException {
+        ToDoItem toDoItem = this.getMutableToDoItem(id);
+        ToDoStatus newStatus = request.status();
+        if (newStatus.equals(ToDoStatus.PAST_DUE)) {
+            throw new IllegalArgumentException("Changing item state to PAST_DUE is forbidden");
+        }
+        if (newStatus.equals(ToDoStatus.DONE)) {
+            toDoItem.setCompletedAt(LocalDateTime.now());
+        } else {
+            toDoItem.setCompletedAt(null);
+        }
+        toDoItem.setStatus(newStatus);
         return toDoItemMapper.toDto(toDoItemRepository.save(toDoItem));
     }
 
