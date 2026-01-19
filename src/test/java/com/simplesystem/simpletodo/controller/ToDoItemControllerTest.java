@@ -1,6 +1,7 @@
 package com.simplesystem.simpletodo.controller;
 
 import com.simplesystem.simpletodo.dto.ChangeToDoItemDescriptionRequest;
+import com.simplesystem.simpletodo.dto.ChangeToDoItemStatusRequest;
 import com.simplesystem.simpletodo.dto.CreateToDoItemRequest;
 import com.simplesystem.simpletodo.dto.ToDoItemResponse;
 import com.simplesystem.simpletodo.entity.ToDoItem;
@@ -11,6 +12,7 @@ import com.simplesystem.simpletodo.repository.ToDoListRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureRestTestClient;
@@ -146,7 +148,7 @@ public class ToDoItemControllerTest {
     void shouldNotChangeToDoItemDescriptionForNonExistingItem() {
         // given
         String newDescription = "new description";
-        ToDoItem savedItem = toDoItemRepository.save(new ToDoItem(toDoList, TODO_ITEM_DESCRIPTION_01, null));
+        toDoItemRepository.save(new ToDoItem(toDoList, TODO_ITEM_DESCRIPTION_01, null));
         ChangeToDoItemDescriptionRequest request = new ChangeToDoItemDescriptionRequest(newDescription);
 
         // when
@@ -222,6 +224,140 @@ public class ToDoItemControllerTest {
                 .expectBody()
                 .jsonPath("$.message")
                 .isEqualTo("The item can not be changed because it is past due");
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = ToDoStatus.class, names = {"NOT_DONE", "DONE"}, mode = EnumSource.Mode.INCLUDE)
+    void shouldChangeToDoItemStatus(ToDoStatus newStatus) {
+        // given
+        ToDoItem toDoItem = new ToDoItem(toDoList, TODO_ITEM_DESCRIPTION_01, null);
+        toDoItem.setStatus(newStatus.equals(ToDoStatus.NOT_DONE) ? ToDoStatus.DONE : ToDoStatus.NOT_DONE);
+        ToDoItem savedItem = toDoItemRepository.save(toDoItem);
+        ChangeToDoItemStatusRequest request = new ChangeToDoItemStatusRequest(newStatus);
+
+        // when
+        ToDoItemResponse response = restTestClient.put()
+                .uri(getChangeStatusPath(savedItem.getId()))
+                .body(request)
+                .exchange()
+                .expectStatus().isOk()
+                .expectHeader().contentType(MediaType.APPLICATION_JSON)
+                .expectBody(ToDoItemResponse.class)
+                .returnResult()
+                .getResponseBody();
+
+        // then
+        assertNotNull(response);
+        assertEquals(newStatus, response.status());
+        if (newStatus == ToDoStatus.DONE) {
+            assertNotNull(response.completedAt());
+        } else {
+            assertNull(response.completedAt());
+        }
+    }
+
+    @Test
+    void shouldNotChangeToDoItemStatusForNonExistingItem() {
+        // given
+        ToDoStatus newStatus = ToDoStatus.DONE;
+        toDoItemRepository.save(new ToDoItem(toDoList, TODO_ITEM_DESCRIPTION_01, null));
+        ChangeToDoItemStatusRequest request = new ChangeToDoItemStatusRequest(newStatus);
+
+        // when
+        // then
+        restTestClient.put()
+                .uri(getChangeStatusPath(Long.MAX_VALUE))
+                .body(request)
+                .exchange()
+                .expectStatus().isBadRequest()
+                .expectHeader().contentType(MediaType.APPLICATION_JSON)
+                .expectBody()
+                .jsonPath("$.message").isEqualTo("TODO item doesn't exist");
+    }
+
+    @Test
+    void shouldNotChangeToDoItemPastDueStatus() {
+        // given
+        ToDoStatus toDoStatus = ToDoStatus.PAST_DUE;
+        ToDoItem savedItem = toDoItemRepository.save(new ToDoItem(toDoList, TODO_ITEM_DESCRIPTION_01, null));
+        ChangeToDoItemStatusRequest request = new ChangeToDoItemStatusRequest(toDoStatus);
+
+        // when
+        // then
+        restTestClient.put()
+                .uri(getChangeStatusPath(savedItem.getId()))
+                .body(request)
+                .exchange()
+                .expectStatus().isBadRequest()
+                .expectHeader().contentType(MediaType.APPLICATION_JSON)
+                .expectBody()
+                .jsonPath("$.message").isEqualTo("Changing item state to PAST_DUE is forbidden");
+    }
+
+    @Test
+    void shouldNotChangeToDoItemNullStatus() {
+        // given
+        ToDoItem savedItem = toDoItemRepository.save(new ToDoItem(toDoList, TODO_ITEM_DESCRIPTION_01, null));
+        ChangeToDoItemStatusRequest request = new ChangeToDoItemStatusRequest(null);
+
+        // when
+        // then
+        restTestClient.put()
+                .uri(getChangeStatusPath(savedItem.getId()))
+                .body(request)
+                .exchange()
+                .expectStatus().isBadRequest()
+                .expectHeader().contentType(MediaType.APPLICATION_JSON)
+                .expectBody()
+                .jsonPath("$.status").isEqualTo("must not be null");
+    }
+
+    @Test
+    void shouldNotChangeToDoItemStatusForPastDueDate() {
+        // given
+        ToDoStatus toDoStatus = ToDoStatus.DONE;
+        LocalDateTime dueDate = LocalDateTime.now().minusDays(1);
+        ToDoItem savedItem = toDoItemRepository.save(new ToDoItem(toDoList, TODO_ITEM_DESCRIPTION_01, dueDate));
+        ChangeToDoItemStatusRequest request = new ChangeToDoItemStatusRequest(toDoStatus);
+
+        // when
+        // then
+        restTestClient.put()
+                .uri(getChangeStatusPath(savedItem.getId()))
+                .body(request)
+                .exchange()
+                .expectStatus().isBadRequest()
+                .expectHeader().contentType(MediaType.APPLICATION_JSON)
+                .expectBody()
+                .jsonPath("$.message")
+                .isEqualTo("The item can not be changed because it is past due");
+    }
+
+    @Test
+    void shouldNotChangeToDoItemStatusForPastDueStatus() {
+        // given
+        ToDoStatus toDoStatus = ToDoStatus.DONE;
+        LocalDateTime dueDate = LocalDateTime.now().plusDays(1);
+        ToDoItem toDoItem = new ToDoItem(toDoList, TODO_ITEM_DESCRIPTION_01, dueDate);
+        toDoItem.setStatus(ToDoStatus.PAST_DUE);
+        ToDoItem savedItem = toDoItemRepository.save(toDoItem);
+        ChangeToDoItemStatusRequest request = new ChangeToDoItemStatusRequest(toDoStatus);
+
+        // when
+        // then
+        restTestClient.put()
+                .uri(getChangeStatusPath(savedItem.getId()))
+                .body(request)
+                .exchange()
+                .expectStatus().isBadRequest()
+                .expectHeader().contentType(MediaType.APPLICATION_JSON)
+                .expectBody()
+                .jsonPath("$.message")
+                .isEqualTo("The item can not be changed because it is past due");
+    }
+
+    private String getChangeStatusPath(Long itemId) {
+        return this.getServerURL(BASE_PATH + "/" + toDoList.getId() + "/items/" + itemId + "/status");
     }
 
     private String getChangeDescriptionPath(Long itemId) {

@@ -1,6 +1,7 @@
 package com.simplesystem.simpletodo.controller;
 
 import com.simplesystem.simpletodo.dto.ChangeToDoItemDescriptionRequest;
+import com.simplesystem.simpletodo.dto.ChangeToDoItemStatusRequest;
 import com.simplesystem.simpletodo.dto.CreateToDoItemRequest;
 import com.simplesystem.simpletodo.dto.ToDoItemResponse;
 import com.simplesystem.simpletodo.service.ToDoItemService;
@@ -29,5 +30,11 @@ public class ToDoItemController {
     public ToDoItemResponse changeToDoItemDescription(@PathVariable String listId, @PathVariable Long itemId,
                                                       @RequestBody @Valid ChangeToDoItemDescriptionRequest request) {
         return toDoItemService.changeItemDescription(itemId, request);
+    }
+
+    @PutMapping("/items/{itemId}/status")
+    public ToDoItemResponse changeToDoItemStatus(@PathVariable String listId, @PathVariable Long itemId,
+                                                 @RequestBody @Valid ChangeToDoItemStatusRequest request) {
+        return toDoItemService.changeItemStatus(itemId, request);
     }
 }
