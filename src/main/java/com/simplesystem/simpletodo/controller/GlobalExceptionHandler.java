@@ -1,5 +1,7 @@
 package com.simplesystem.simpletodo.controller;
 
+import com.simplesystem.simpletodo.exception.EntryNotFoundException;
+import com.simplesystem.simpletodo.exception.PastDueItemException;
 import org.springframework.http.HttpStatus;
 import org.springframework.validation.FieldError;
 import org.springframework.web.ErrorResponse;
@@ -27,6 +29,24 @@ public class GlobalExceptionHandler {
                     errors.put(fieldName, errorMessage);
                 });
         return errors;
+    }
+
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    @ExceptionHandler(IllegalArgumentException.class)
+    public Map<String, String> handleIllegalArgumentExceptions(IllegalArgumentException ex) {
+        return Map.of("message", ex.getMessage());
+    }
+
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    @ExceptionHandler(EntryNotFoundException.class)
+    public Map<String, String> handleEntryNotFoundExceptions(EntryNotFoundException ex) {
+        return Map.of("message", ex.getMessage());
+    }
+
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    @ExceptionHandler(PastDueItemException.class)
+    public Map<String, String> handlePastDueItemExceptions(PastDueItemException ex) {
+        return Map.of("message", ex.getMessage());
     }
 
     @ExceptionHandler(Exception.class)
