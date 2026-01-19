@@ -1,7 +1,9 @@
 package com.simplesystem.simpletodo.controller;
 
+import com.simplesystem.simpletodo.dto.ChangeToDoItemDescriptionRequest;
 import com.simplesystem.simpletodo.dto.CreateToDoItemRequest;
 import com.simplesystem.simpletodo.dto.ToDoItemResponse;
+import com.simplesystem.simpletodo.entity.ToDoItem;
 import com.simplesystem.simpletodo.entity.ToDoList;
 import com.simplesystem.simpletodo.enums.ToDoStatus;
 import com.simplesystem.simpletodo.repository.ToDoItemRepository;
@@ -27,8 +29,8 @@ public class ToDoItemControllerTest {
 
     private static final String BASE_PATH = "todo/lists";
     private static final String TODO_LIST_NAME = "test list name 01";
-    private static final String TODO_ITEM_NAME_01 = "test item name 01";
-    private static final String TODO_ITEM_NAME_02 = "test item name 02";
+    private static final String TODO_ITEM_DESCRIPTION_01 = "test item description 01";
+    private static final String TODO_ITEM_DESCRIPTION_02 = "test item description 02";
 
     private ToDoList toDoList;
 
@@ -57,7 +59,7 @@ public class ToDoItemControllerTest {
         // given
         Long toDoListId = toDoList.getId();
         LocalDateTime dueDate = withDueDate ? LocalDateTime.now().plusDays(1) : null;
-        CreateToDoItemRequest request = new CreateToDoItemRequest(TODO_ITEM_NAME_01, dueDate);
+        CreateToDoItemRequest request = new CreateToDoItemRequest(TODO_ITEM_DESCRIPTION_01, dueDate);
 
         // when
         ToDoItemResponse response = restTestClient.post()
@@ -88,6 +90,7 @@ public class ToDoItemControllerTest {
         CreateToDoItemRequest request = new CreateToDoItemRequest(null, null);
 
         // when
+        // then
         restTestClient.post()
                 .uri(getServerURL(BASE_PATH + "/" + toDoListId))
                 .body(request)
@@ -101,9 +104,10 @@ public class ToDoItemControllerTest {
     @Test
     void shouldNotCreateToDoItemForNonExistingList() {
         // given
-        CreateToDoItemRequest request = new CreateToDoItemRequest(TODO_ITEM_NAME_01, null);
+        CreateToDoItemRequest request = new CreateToDoItemRequest(TODO_ITEM_DESCRIPTION_01, null);
 
         // when
+        // then
         restTestClient.post()
                 .uri(getServerURL(BASE_PATH + "/" + Long.MAX_VALUE))
                 .body(request)
@@ -112,6 +116,116 @@ public class ToDoItemControllerTest {
                 .expectHeader().contentType(MediaType.APPLICATION_JSON)
                 .expectBody()
                 .jsonPath("$.message").isEqualTo("TODO list doesn't exist");
+    }
+
+    @Test
+    void shouldChangeToDoItemDescription() {
+        // given
+        String newDescription = "new description";
+        ToDoItem savedItem = toDoItemRepository.save(new ToDoItem(toDoList, TODO_ITEM_DESCRIPTION_01, null));
+        ChangeToDoItemDescriptionRequest request = new ChangeToDoItemDescriptionRequest(newDescription);
+
+        // when
+        ToDoItemResponse response = restTestClient.put()
+                .uri(getChangeDescriptionPath(savedItem.getId()))
+                .body(request)
+                .exchange()
+                .expectStatus().isOk()
+                .expectHeader().contentType(MediaType.APPLICATION_JSON)
+                .expectBody(ToDoItemResponse.class)
+                .returnResult()
+                .getResponseBody();
+
+        // then
+        assertNotNull(response);
+        assertEquals(newDescription, response.description());
+        assertEquals(savedItem.getStatus(), response.status());
+    }
+
+    @Test
+    void shouldNotChangeToDoItemDescriptionForNonExistingItem() {
+        // given
+        String newDescription = "new description";
+        ToDoItem savedItem = toDoItemRepository.save(new ToDoItem(toDoList, TODO_ITEM_DESCRIPTION_01, null));
+        ChangeToDoItemDescriptionRequest request = new ChangeToDoItemDescriptionRequest(newDescription);
+
+        // when
+        // then
+        restTestClient.put()
+                .uri(getChangeDescriptionPath(Long.MAX_VALUE))
+                .body(request)
+                .exchange()
+                .expectStatus().isBadRequest()
+                .expectHeader().contentType(MediaType.APPLICATION_JSON)
+                .expectBody()
+                .jsonPath("$.message").isEqualTo("TODO item doesn't exist");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void shouldNotChangeToDoItemDescriptionToBlankString(String newDescription) {
+        // given
+        ToDoItem savedItem = toDoItemRepository.save(new ToDoItem(toDoList, TODO_ITEM_DESCRIPTION_01, null));
+        ChangeToDoItemDescriptionRequest request = new ChangeToDoItemDescriptionRequest(newDescription);
+
+        // when
+        // then
+        restTestClient.put()
+                .uri(getChangeDescriptionPath(savedItem.getId()))
+                .body(request)
+                .exchange()
+                .expectStatus().isBadRequest()
+                .expectHeader().contentType(MediaType.APPLICATION_JSON)
+                .expectBody()
+                .jsonPath("$.description").isEqualTo("must not be blank");
+    }
+
+    @Test
+    void shouldNotChangeToDoItemDescriptionForPastDueDate() {
+        // given
+        String newDescription = "new description";
+        LocalDateTime dueDate = LocalDateTime.now().minusDays(1);
+        ToDoItem savedItem = toDoItemRepository.save(new ToDoItem(toDoList, TODO_ITEM_DESCRIPTION_01, dueDate));
+        ChangeToDoItemDescriptionRequest request = new ChangeToDoItemDescriptionRequest(newDescription);
+
+        // when
+        // then
+        restTestClient.put()
+                .uri(getChangeDescriptionPath(savedItem.getId()))
+                .body(request)
+                .exchange()
+                .expectStatus().isBadRequest()
+                .expectHeader().contentType(MediaType.APPLICATION_JSON)
+                .expectBody()
+                .jsonPath("$.message")
+                .isEqualTo("The item can not be changed because it is past due");
+    }
+
+    @Test
+    void shouldNotChangeToDoItemDescriptionForPastDueStatus() {
+        // given
+        String newDescription = "new description";
+        LocalDateTime dueDate = LocalDateTime.now().plusDays(1);
+        ToDoItem toDoItem = new ToDoItem(toDoList, TODO_ITEM_DESCRIPTION_01, dueDate);
+        toDoItem.setStatus(ToDoStatus.PAST_DUE);
+        ToDoItem savedItem = toDoItemRepository.save(toDoItem);
+        ChangeToDoItemDescriptionRequest request = new ChangeToDoItemDescriptionRequest(newDescription);
+
+        // when
+        // then
+        restTestClient.put()
+                .uri(getChangeDescriptionPath(savedItem.getId()))
+                .body(request)
+                .exchange()
+                .expectStatus().isBadRequest()
+                .expectHeader().contentType(MediaType.APPLICATION_JSON)
+                .expectBody()
+                .jsonPath("$.message")
+                .isEqualTo("The item can not be changed because it is past due");
+    }
+
+    private String getChangeDescriptionPath(Long itemId) {
+        return this.getServerURL(BASE_PATH + "/" + toDoList.getId() + "/items/" + itemId + "/description");
     }
 
     private String getServerURL(String path) {
