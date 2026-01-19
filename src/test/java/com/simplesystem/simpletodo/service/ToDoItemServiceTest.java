@@ -65,12 +65,12 @@ public class ToDoItemServiceTest {
     public void shouldCreateToDoItem(boolean withDueDate) {
         // given
         LocalDateTime dueDate = withDueDate ? LocalDateTime.of(2026, 1, 20, 10, 30) : null;
-        CreateToDoItemRequest request = new CreateToDoItemRequest(TODO_LIST_ID_01, TODO_ITEM_DESCRIPTION_01, dueDate);
+        CreateToDoItemRequest request = new CreateToDoItemRequest(TODO_ITEM_DESCRIPTION_01, dueDate);
         ToDoItem savedItem = new ToDoItem(TO_DO_LIST, TODO_ITEM_DESCRIPTION_01, null);
         when(toDoItemRepository.save(any())).thenReturn(savedItem);
 
         // when
-        ToDoItemResponse toDoItemResponse = toDoItemService.createToDoItem(request);
+        ToDoItemResponse toDoItemResponse = toDoItemService.createToDoItem(TODO_LIST_ID_01, request);
 
         // then
         assertNotNull(toDoItemResponse);
@@ -87,10 +87,10 @@ public class ToDoItemServiceTest {
     public void shouldNotCreateToDoItemForNonExistingList() {
         // given
         when(toDoListRepository.findById(TODO_LIST_ID_01)).thenReturn(Optional.empty());
-        CreateToDoItemRequest request = new CreateToDoItemRequest(TODO_LIST_ID_01, TODO_ITEM_DESCRIPTION_01, null);
+        CreateToDoItemRequest request = new CreateToDoItemRequest(TODO_ITEM_DESCRIPTION_01, null);
         // when
         // then
-        assertThrows(EntryNotFoundException.class, () -> toDoItemService.createToDoItem(request));
+        assertThrows(EntryNotFoundException.class, () -> toDoItemService.createToDoItem(TODO_LIST_ID_01, request));
     }
 
     @Test

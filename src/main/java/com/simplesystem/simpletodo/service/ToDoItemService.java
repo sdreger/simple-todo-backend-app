@@ -12,11 +12,12 @@ public interface ToDoItemService {
     /**
      * Creates a new TODO list item for an existing TODO list.
      *
+     * @param toDoListId - the id of existing TODO list
      * @param request - the TODO item creation request.
      * @return - created TODO list item.
      * @throws EntryNotFoundException - if target TODO list not found.
      */
-    ToDoItemResponse createToDoItem(CreateToDoItemRequest request) throws EntryNotFoundException;
+    ToDoItemResponse createToDoItem(Long toDoListId, CreateToDoItemRequest request) throws EntryNotFoundException;
 
     /**
      * Modifies an item's description, if the item exists.

@@ -36,9 +36,9 @@ public class ToDoItemServiceImpl implements ToDoItemService {
     }
 
     @Override
-    public ToDoItemResponse createToDoItem(CreateToDoItemRequest request)
+    public ToDoItemResponse createToDoItem(Long toDoListId, CreateToDoItemRequest request)
             throws EntryNotFoundException, PastDueItemException {
-        ToDoList toDoList = toDoListRepository.findById(request.toDoListId())
+        ToDoList toDoList = toDoListRepository.findById(toDoListId)
                 .orElseThrow(() -> new EntryNotFoundException("TODO list doesn't exist"));
         ToDoItem saved = toDoItemRepository.save(new ToDoItem(toDoList, request.description(), request.dueDateTime()));
         return toDoItemMapper.toDto(saved);

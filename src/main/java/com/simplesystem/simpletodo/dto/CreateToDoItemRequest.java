@@ -5,5 +5,4 @@ import jakarta.validation.constraints.NotNull;
 
 import java.time.LocalDateTime;
 
-public record CreateToDoItemRequest(@NotNull Long toDoListId, @NotBlank String description,
-                                    LocalDateTime dueDateTime) {}
+public record CreateToDoItemRequest(@NotBlank String description, LocalDateTime dueDateTime) {}
