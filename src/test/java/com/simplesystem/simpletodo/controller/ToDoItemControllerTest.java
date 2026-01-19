@@ -1,9 +1,6 @@
 package com.simplesystem.simpletodo.controller;
 
-import com.simplesystem.simpletodo.dto.ChangeToDoItemDescriptionRequest;
-import com.simplesystem.simpletodo.dto.ChangeToDoItemStatusRequest;
-import com.simplesystem.simpletodo.dto.CreateToDoItemRequest;
-import com.simplesystem.simpletodo.dto.ToDoItemResponse;
+import com.simplesystem.simpletodo.dto.*;
 import com.simplesystem.simpletodo.entity.ToDoItem;
 import com.simplesystem.simpletodo.entity.ToDoList;
 import com.simplesystem.simpletodo.enums.ToDoStatus;
@@ -18,10 +15,13 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureRestTestClient;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.core.ParameterizedTypeReference;
+import org.springframework.data.domain.Page;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.client.RestTestClient;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -354,6 +354,61 @@ public class ToDoItemControllerTest {
                 .expectBody()
                 .jsonPath("$.message")
                 .isEqualTo("The item can not be changed because it is past due");
+    }
+
+    @Test
+    void shouldGetToDoListItemsAll() {
+        // given
+        ToDoItem toDoItem01 = new ToDoItem(toDoList, TODO_ITEM_DESCRIPTION_01, null);
+        toDoItem01.setStatus(ToDoStatus.DONE);
+        ToDoItem toDoItem02 = new ToDoItem(toDoList, TODO_ITEM_DESCRIPTION_02, null);
+        toDoItem02.setStatus(ToDoStatus.NOT_DONE);
+        ToDoItem savedItem01 = toDoItemRepository.save(toDoItem01);
+        ToDoItem savedItem02 = toDoItemRepository.save(toDoItem02);
+
+        // when
+        PageResponse<ToDoItemResponse> response = restTestClient.get()
+                .uri(getServerURL(BASE_PATH + "/" + toDoList.getId() + "/items?page=0&size=10"))
+                .exchange()
+                .expectStatus().isOk()
+                .expectHeader().contentType(MediaType.APPLICATION_JSON)
+                .expectBody(new ParameterizedTypeReference<PageResponse<ToDoItemResponse>>() {})
+                .returnResult()
+                .getResponseBody();
+
+        // then
+        assertNotNull(response);
+        assertEquals(2, response.totalElements());
+        assertEquals(1, response.totalPages());
+        assertEquals(savedItem01.getId(), response.content().get(0).id());
+        assertEquals(savedItem02.getId(), response.content().get(1).id());
+    }
+
+    @Test
+    void shouldGetToDoListItemsToDoOnly() {
+        // given
+        ToDoItem toDoItem01 = new ToDoItem(toDoList, TODO_ITEM_DESCRIPTION_01, null);
+        toDoItem01.setStatus(ToDoStatus.DONE);
+        ToDoItem toDoItem02 = new ToDoItem(toDoList, TODO_ITEM_DESCRIPTION_02, null);
+        toDoItem02.setStatus(ToDoStatus.NOT_DONE);
+        ToDoItem savedItem01 = toDoItemRepository.save(toDoItem01);
+        ToDoItem savedItem02 = toDoItemRepository.save(toDoItem02);
+
+        // when
+        PageResponse<ToDoItemResponse> response = restTestClient.get()
+                .uri(getServerURL(BASE_PATH + "/" + toDoList.getId() + "/items?page=0&size=10&todo_only=true"))
+                .exchange()
+                .expectStatus().isOk()
+                .expectHeader().contentType(MediaType.APPLICATION_JSON)
+                .expectBody(new ParameterizedTypeReference<PageResponse<ToDoItemResponse>>() {})
+                .returnResult()
+                .getResponseBody();
+
+        // then
+        assertNotNull(response);
+        assertEquals(1, response.totalElements());
+        assertEquals(1, response.totalPages());
+        assertEquals(savedItem02.getId(), response.content().get(0).id());
     }
 
     private String getChangeStatusPath(Long itemId) {
