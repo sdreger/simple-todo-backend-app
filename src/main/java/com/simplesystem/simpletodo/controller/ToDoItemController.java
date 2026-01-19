@@ -15,7 +15,7 @@ import org.springframework.data.web.PageableDefault;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
-@RequestMapping("/todo/lists/{listId}")
+@RequestMapping("/todo/lists/{listId}/items")
 public class ToDoItemController {
 
     private final ToDoItemService toDoItemService;
@@ -31,19 +31,19 @@ public class ToDoItemController {
         return toDoItemService.createToDoItem(toDoListId, request);
     }
 
-    @PutMapping("/items/{itemId}/description")
+    @PutMapping("/{itemId}/description")
     public ToDoItemResponse changeToDoItemDescription(@PathVariable String listId, @PathVariable Long itemId,
                                                       @RequestBody @Valid ChangeToDoItemDescriptionRequest request) {
         return toDoItemService.changeItemDescription(itemId, request);
     }
 
-    @PutMapping("/items/{itemId}/status")
+    @PutMapping("/{itemId}/status")
     public ToDoItemResponse changeToDoItemStatus(@PathVariable String listId, @PathVariable Long itemId,
                                                  @RequestBody @Valid ChangeToDoItemStatusRequest request) {
         return toDoItemService.changeItemStatus(itemId, request);
     }
 
-    @GetMapping("/items")
+    @GetMapping
     public Page<ToDoItemResponse> getToDoListItems(@PathVariable Long listId,
                                                    @RequestParam(name = "todo_only", defaultValue = "false")
                                                    boolean todoOnly,

@@ -16,12 +16,10 @@ import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureRestTe
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.core.ParameterizedTypeReference;
-import org.springframework.data.domain.Page;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.client.RestTestClient;
 
 import java.time.LocalDateTime;
-import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -65,7 +63,7 @@ public class ToDoItemControllerTest {
 
         // when
         ToDoItemResponse response = restTestClient.post()
-                .uri(getServerURL(BASE_PATH + "/" + toDoListId))
+                .uri(getBasePath())
                 .body(request)
                 .exchange()
                 .expectStatus().isOk()
@@ -88,13 +86,12 @@ public class ToDoItemControllerTest {
     @Test
     void shouldNotCreateToDoItemWithNoDescription() {
         // given
-        Long toDoListId = toDoList.getId();
         CreateToDoItemRequest request = new CreateToDoItemRequest(null, null);
 
         // when
         // then
         restTestClient.post()
-                .uri(getServerURL(BASE_PATH + "/" + toDoListId))
+                .uri(getBasePath())
                 .body(request)
                 .exchange()
                 .expectStatus().isBadRequest()
@@ -111,7 +108,7 @@ public class ToDoItemControllerTest {
         // when
         // then
         restTestClient.post()
-                .uri(getServerURL(BASE_PATH + "/" + Long.MAX_VALUE))
+                .uri(getServerURL(BASE_PATH + "/" + Long.MAX_VALUE + "/items"))
                 .body(request)
                 .exchange()
                 .expectStatus().isBadRequest()
@@ -368,7 +365,7 @@ public class ToDoItemControllerTest {
 
         // when
         PageResponse<ToDoItemResponse> response = restTestClient.get()
-                .uri(getServerURL(BASE_PATH + "/" + toDoList.getId() + "/items?page=0&size=10"))
+                .uri(getBasePath() + "?page=0&size=10")
                 .exchange()
                 .expectStatus().isOk()
                 .expectHeader().contentType(MediaType.APPLICATION_JSON)
@@ -396,7 +393,7 @@ public class ToDoItemControllerTest {
 
         // when
         PageResponse<ToDoItemResponse> response = restTestClient.get()
-                .uri(getServerURL(BASE_PATH + "/" + toDoList.getId() + "/items?page=0&size=10&todo_only=true"))
+                .uri(getBasePath() + "?page=0&size=10&todo_only=true")
                 .exchange()
                 .expectStatus().isOk()
                 .expectHeader().contentType(MediaType.APPLICATION_JSON)
@@ -417,6 +414,10 @@ public class ToDoItemControllerTest {
 
     private String getChangeDescriptionPath(Long itemId) {
         return this.getServerURL(BASE_PATH + "/" + toDoList.getId() + "/items/" + itemId + "/description");
+    }
+
+    private String getBasePath() {
+        return this.getServerURL(BASE_PATH + "/" + toDoList.getId() + "/items");
     }
 
     private String getServerURL(String path) {
