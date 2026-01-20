@@ -72,18 +72,6 @@ public class ToDoItemServiceImpl implements ToDoItemService {
         return toDoItemMapper.toDto(toDoItemRepository.save(toDoItem));
     }
 
-    private ToDoItem getMutableToDoItem(Long id) throws EntryNotFoundException {
-        ToDoItem toDoItem = toDoItemRepository.findById(id)
-                .orElseThrow(() -> new EntryNotFoundException("TODO item doesn't exist"));
-        if (ToDoStatus.PAST_DUE.equals(toDoItem.getStatus())) {
-            throw new PastDueItemException();
-        }
-        if (toDoItem.getDueAt() != null && toDoItem.getDueAt().isBefore(LocalDateTime.now())) {
-            throw new PastDueItemException();
-        }
-        return toDoItem;
-    }
-
     @Transactional(readOnly = true)
     @Override
     public Page<ToDoItemResponse> getItems(Long toDoListId, boolean todoOnly, Pageable pageable) {
@@ -96,9 +84,28 @@ public class ToDoItemServiceImpl implements ToDoItemService {
         }
     }
 
+    @Override
+    public ToDoItemResponse getItem(Long id) throws EntryNotFoundException {
+        ToDoItem toDoItem = toDoItemRepository.findById(id)
+                .orElseThrow(() -> new EntryNotFoundException("TODO item doesn't exist"));
+        return toDoItemMapper.toDto(toDoItem);
+    }
+
     @Scheduled(fixedRateString = "${scheduling.mark-past-due.fixed-delay.ms}")
     @Override
     public void markItemsPastDue() {
         toDoItemRepository.markItemsAsPastDue();
+    }
+
+    private ToDoItem getMutableToDoItem(Long id) throws EntryNotFoundException {
+        ToDoItem toDoItem = toDoItemRepository.findById(id)
+                .orElseThrow(() -> new EntryNotFoundException("TODO item doesn't exist"));
+        if (ToDoStatus.PAST_DUE.equals(toDoItem.getStatus())) {
+            throw new PastDueItemException();
+        }
+        if (toDoItem.getDueAt() != null && toDoItem.getDueAt().isBefore(LocalDateTime.now())) {
+            throw new PastDueItemException();
+        }
+        return toDoItem;
     }
 }

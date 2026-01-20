@@ -48,6 +48,15 @@ public interface ToDoItemService {
             throws EntryNotFoundException, PastDueItemException;
 
     /**
+     * Returns a TODO item if it exists.
+     *
+     * @param id - the TODO item id.
+     * @return - the TODO item DTO.
+     * @throws EntryNotFoundException - if the TODO item not found.
+     */
+    ToDoItemResponse getItem(Long id) throws EntryNotFoundException;
+
+    /**
      * Returns a pageable list of existing TODO items.
      *
      * @param toDoListId - the id of existing TODO list

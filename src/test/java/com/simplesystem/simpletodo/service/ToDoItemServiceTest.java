@@ -240,6 +240,36 @@ public class ToDoItemServiceTest {
                 () -> toDoItemService.changeItemStatus(TODO_ITEM_ID_01, request));
     }
 
+    @Test
+    public void shouldGetItem() {
+        // given
+        ToDoItem toDoItem01 = new ToDoItem(TO_DO_LIST, TODO_ITEM_DESCRIPTION_01, null);
+        toDoItem01.setStatus(ToDoStatus.DONE);
+        toDoItem01.setId(TODO_ITEM_ID_01);
+        when(toDoItemRepository.findById(TODO_ITEM_ID_01)).thenReturn(Optional.of(toDoItem01));
+
+        // when
+        ToDoItemResponse response = toDoItemService.getItem(TODO_ITEM_ID_01);
+        assertNotNull(response);
+        assertEquals(toDoItem01.getId(), response.id());
+        assertEquals(toDoItem01.getDescription(), response.description());
+        assertEquals(toDoItem01.getStatus(), response.status());
+        assertEquals(toDoItem01.getCompletedAt(), response.completedAt());
+        assertEquals(toDoItem01.getToDoList().getId(), response.listId());
+        assertEquals(toDoItem01.getCreatedAt(), response.createdAt());
+        assertEquals(toDoItem01.getDueAt(), response.dueAt());
+    }
+
+    @Test
+    public void shouldGetNonExistingItem() {
+        // given
+        when(toDoItemRepository.findById(TODO_ITEM_ID_01)).thenReturn(Optional.empty());
+
+        // when
+        // then
+        assertThrows(EntryNotFoundException.class, () -> toDoItemService.getItem(TODO_ITEM_ID_01));
+    }
+
     @ParameterizedTest
     @ValueSource(booleans = {true, false})
     public void shouldGetItems(boolean todoOnly) {

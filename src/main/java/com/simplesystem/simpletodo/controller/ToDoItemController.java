@@ -7,7 +7,6 @@ import com.simplesystem.simpletodo.dto.ToDoItemResponse;
 import com.simplesystem.simpletodo.service.ToDoItemService;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.context.properties.bind.DefaultValue;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -34,13 +33,21 @@ public class ToDoItemController {
     @PutMapping("/{itemId}/description")
     public ToDoItemResponse changeToDoItemDescription(@PathVariable String listId, @PathVariable Long itemId,
                                                       @RequestBody @Valid ChangeToDoItemDescriptionRequest request) {
+        // TODO list existence validation can be added if needed.
         return toDoItemService.changeItemDescription(itemId, request);
     }
 
     @PutMapping("/{itemId}/status")
     public ToDoItemResponse changeToDoItemStatus(@PathVariable String listId, @PathVariable Long itemId,
                                                  @RequestBody @Valid ChangeToDoItemStatusRequest request) {
+        // TODO list existence validation can be added if needed.
         return toDoItemService.changeItemStatus(itemId, request);
+    }
+
+    @GetMapping("/{itemId}")
+    public ToDoItemResponse changeToDoItemStatus(@PathVariable String listId, @PathVariable Long itemId) {
+        // TODO list existence validation can be added if needed.
+        return toDoItemService.getItem(itemId);
     }
 
     @GetMapping

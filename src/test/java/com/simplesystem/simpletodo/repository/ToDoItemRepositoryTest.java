@@ -16,6 +16,7 @@ import org.springframework.data.domain.Sort;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -148,6 +149,24 @@ public class ToDoItemRepositoryTest {
 
         ToDoItem foundToDoItem02 = allItems.get(1);
         assertEquals(savedItem04.getId(), foundToDoItem02.getId());
+    }
+
+    @Test
+    void shouldFindItemById() {
+        // given
+        ToDoItem toDoItem01 = new ToDoItem(toDoList, TODO_ITEM_DESCRIPTION_01, null);
+        toDoItem01.setStatus(ToDoStatus.DONE);
+        ToDoItem toDoItem02 = new ToDoItem(toDoList, TODO_ITEM_DESCRIPTION_02, null);
+        toDoItem02.setStatus(ToDoStatus.NOT_DONE);
+        ToDoItem savedItem01 = toDoItemRepository.save(toDoItem01);
+        toDoItemRepository.save(toDoItem02);
+
+        // when
+        Optional<ToDoItem> optionalItem = toDoItemRepository.findById(savedItem01.getId());
+
+        // then
+        assertTrue(optionalItem.isPresent());
+        assertEquals(savedItem01, optionalItem.get());
     }
 
     @Test

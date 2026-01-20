@@ -354,6 +354,49 @@ public class ToDoItemControllerTest {
     }
 
     @Test
+    void shouldGetToDoItem() {
+        // given
+        LocalDateTime dueDate = LocalDateTime.now().plusDays(1);
+        ToDoItem toDoItem = new ToDoItem(toDoList, TODO_ITEM_DESCRIPTION_01, dueDate);
+        toDoItem.setStatus(ToDoStatus.DONE);
+        ToDoItem savedItem = toDoItemRepository.save(toDoItem);
+
+        // when
+        ToDoItemResponse response = restTestClient.get()
+                .uri(getBasePath() + "/" + savedItem.getId())
+                .exchange()
+                .expectStatus().isOk()
+                .expectHeader().contentType(MediaType.APPLICATION_JSON)
+                .expectBody(ToDoItemResponse.class)
+                .returnResult()
+                .getResponseBody();
+
+        // then
+        assertNotNull(response);
+        assertEquals(toDoItem.getId(), response.id());
+        assertEquals(toDoItem.getDescription(), response.description());
+        assertEquals(toDoItem.getStatus(), response.status());
+        assertEquals(toDoItem.getCompletedAt(), response.completedAt());
+        assertEquals(toDoItem.getToDoList().getId(), response.listId());
+        assertEquals(toDoItem.getCreatedAt(), response.createdAt());
+        assertEquals(toDoItem.getDueAt(), response.dueAt());
+    }
+
+    @Test
+    void shouldNotFindNonExistingItem() {
+        // given
+        // when
+        // then
+        restTestClient.get()
+                .uri(getBasePath() + "/" + Long.MAX_VALUE)
+                .exchange()
+                .expectStatus().isBadRequest()
+                .expectHeader().contentType(MediaType.APPLICATION_JSON)
+                .expectBody()
+                .jsonPath("$.message").isEqualTo("TODO item doesn't exist");
+    }
+
+    @Test
     void shouldGetToDoListItemsAll() {
         // given
         ToDoItem toDoItem01 = new ToDoItem(toDoList, TODO_ITEM_DESCRIPTION_01, null);
@@ -369,7 +412,8 @@ public class ToDoItemControllerTest {
                 .exchange()
                 .expectStatus().isOk()
                 .expectHeader().contentType(MediaType.APPLICATION_JSON)
-                .expectBody(new ParameterizedTypeReference<PageResponse<ToDoItemResponse>>() {})
+                .expectBody(new ParameterizedTypeReference<PageResponse<ToDoItemResponse>>() {
+                })
                 .returnResult()
                 .getResponseBody();
 
@@ -397,7 +441,8 @@ public class ToDoItemControllerTest {
                 .exchange()
                 .expectStatus().isOk()
                 .expectHeader().contentType(MediaType.APPLICATION_JSON)
-                .expectBody(new ParameterizedTypeReference<PageResponse<ToDoItemResponse>>() {})
+                .expectBody(new ParameterizedTypeReference<PageResponse<ToDoItemResponse>>() {
+                })
                 .returnResult()
                 .getResponseBody();
 
