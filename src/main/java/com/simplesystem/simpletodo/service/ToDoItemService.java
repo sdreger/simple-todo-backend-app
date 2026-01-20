@@ -56,4 +56,10 @@ public interface ToDoItemService {
      * @return - pageable result of existing TODO items.
      */
     Page<ToDoItemResponse> getItems(Long toDoListId, boolean todoOnly, Pageable pageable);
+
+    /**
+     * Finds all items with {@code dueAt} field set,
+     * and if the due date is in the past, mark them as {@code PAST_DUE}.
+     */
+    void markItemsPastDue();
 }

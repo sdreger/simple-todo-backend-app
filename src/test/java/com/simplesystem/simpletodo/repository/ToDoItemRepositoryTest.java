@@ -3,6 +3,8 @@ package com.simplesystem.simpletodo.repository;
 import com.simplesystem.simpletodo.entity.ToDoItem;
 import com.simplesystem.simpletodo.entity.ToDoList;
 import com.simplesystem.simpletodo.enums.ToDoStatus;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -26,6 +28,9 @@ public class ToDoItemRepositoryTest {
     private static final String TODO_ITEM_DESCRIPTION_04 = "test item description 04";
 
     private ToDoList toDoList;
+
+    @PersistenceContext
+    private EntityManager entityManager;
 
     @Autowired
     private ToDoListRepository toDoListRepository;
@@ -143,5 +148,33 @@ public class ToDoItemRepositoryTest {
 
         ToDoItem foundToDoItem02 = allItems.get(1);
         assertEquals(savedItem04.getId(), foundToDoItem02.getId());
+    }
+
+    @Test
+    void shouldMarkItemsAsPastDue() {
+        // given
+        ToDoItem toDoItem01 = new ToDoItem(toDoList, TODO_ITEM_DESCRIPTION_01, null);
+        toDoItem01.setStatus(ToDoStatus.DONE);
+        ToDoItem toDoItem02 = new ToDoItem(toDoList, TODO_ITEM_DESCRIPTION_02, null);
+        toDoItem02.setStatus(ToDoStatus.NOT_DONE);
+        ToDoItem toDoItem03 = new ToDoItem(toDoList, TODO_ITEM_DESCRIPTION_03,
+                LocalDateTime.of(2018, 12, 12, 12, 0));
+        toDoItem03.setStatus(ToDoStatus.NOT_DONE);
+        ToDoItem toDoItem04 = new ToDoItem(toDoList, TODO_ITEM_DESCRIPTION_04, LocalDateTime.now().plusDays(1));
+        toDoItem04.setStatus(ToDoStatus.NOT_DONE);
+        ToDoItem savedItem01 = toDoItemRepository.save(toDoItem01);
+        ToDoItem savedItem02 = toDoItemRepository.save(toDoItem02);
+        ToDoItem savedItem03 = toDoItemRepository.save(toDoItem03);
+        ToDoItem savedItem04 = toDoItemRepository.save(toDoItem04);
+
+        // when
+        toDoItemRepository.markItemsAsPastDue();
+        entityManager.clear();
+
+        // then
+        assertEquals(toDoItem01.getStatus(), toDoItemRepository.findById(savedItem01.getId()).get().getStatus());
+        assertEquals(toDoItem02.getStatus(), toDoItemRepository.findById(savedItem02.getId()).get().getStatus());
+        assertEquals(ToDoStatus.PAST_DUE, toDoItemRepository.getOne(savedItem03.getId()).getStatus());
+        assertEquals(toDoItem04.getStatus(), toDoItemRepository.findById(savedItem04.getId()).get().getStatus());
     }
 }
