@@ -1,0 +1,109 @@
+### Create a new TODO list
+POST http://localhost:8080/todo/lists
+Content-Type: application/json
+
+{
+  "name": "test list 01"
+}
+
+> {%
+    client.global.set("listId", response.body.id);
+%}
+
+### Create TODO item 01
+POST http://localhost:8080/todo/lists/{{listId}}/items
+Content-Type: application/json
+
+{
+  "description": "buy milk"
+}
+
+> {%
+    client.global.set("item01", response.body.id);
+%}
+
+### Create TODO item 02
+POST http://localhost:8080/todo/lists/{{listId}}/items
+Content-Type: application/json
+
+{
+  "description": "buy sugar",
+  "dueDateTime": "2025-01-31T00:00:00"
+}
+
+> {%
+    client.global.set("item02", response.body.id);
+%}
+
+### Create TODO item for non existing TODO list (should fail)
+POST http://localhost:8080/todo/lists/999999/items
+Content-Type: application/json
+
+{
+  "description": "buy bread"
+}
+
+### Change item01 description
+PUT http://localhost:8080/todo/lists/{{listId}}/items/{{item01}}/description
+Content-Type: application/json
+
+{
+  "description": "buy fresh milk"
+}
+
+### Mark item01 as done
+PUT http://localhost:8080/todo/lists/{{listId}}/items/{{item01}}/status
+Content-Type: application/json
+
+{
+  "status": "DONE"
+}
+
+### Mark item01 as not done
+PUT http://localhost:8080/todo/lists/{{listId}}/items/{{item01}}/status
+Content-Type: application/json
+
+{
+  "status": "NOT_DONE"
+}
+
+### Get TODO item 01
+GET http://localhost:8080/todo/lists/{{listId}}/items/{{item01}}
+
+### Mark item01 as past due (should fail, forbidden)
+PUT http://localhost:8080/todo/lists/{{listId}}/items/{{item01}}/status
+Content-Type: application/json
+
+{
+  "status": "PAST_DUE"
+}
+
+### Change item02 description (should fail in 30 seconds after item creation)
+PUT http://localhost:8080/todo/lists/{{listId}}/items/{{item02}}/description
+Content-Type: application/json
+
+{
+  "description": "buy brown sugar"
+}
+
+### Mark item02 done (should fail in 30 seconds after item creation)
+PUT http://localhost:8080/todo/lists/{{listId}}/items/{{item02}}/status
+Content-Type: application/json
+
+{
+  "status": "DONE"
+}
+
+### Mark non-existing as done
+PUT http://localhost:8080/todo/lists/{{listId}}/items/999999/status
+Content-Type: application/json
+
+{
+  "status": "DONE"
+}
+
+### Get all list items
+GET http://localhost:8080/todo/lists/{{listId}}/items
+
+### Get TODO list items
+GET http://localhost:8080/todo/lists/{{listId}}/items?todo_only=true
